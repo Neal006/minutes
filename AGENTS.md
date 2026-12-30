@@ -28,6 +28,7 @@ createAi(env, hooks) picks providers; tests inject fakes via createApp({ ai }).
 - apps/server/src/providers/openrouter.ts — SDK client, isFreeModel + modelList (paid ids throw at boot unless OPENROUTER_ALLOW_PAID=1), notes (json_schema + repair), answer, STT via input_audio, DEFAULT_*_MODELS, CallEvent
 - apps/server/src/providers/local.ts — localStt: transformers.js whisper-base.en q8; validates 16-bit/16 kHz WAV before model load; serialized; MODEL_CACHE_DIR
 - apps/server/src/providers/claude-code.ts — Claude via the signed-in `claude` CLI (no API key, tools disabled)
+- deploy/cloudflare/ — password-gated Worker → tunnel → local app (test: apps/server/test/cloudflare-worker.test.ts)
 - apps/server/src/providers/{anthropic,whisper,mock}.ts — Claude, OpenAI-compatible STT, deterministic mock ([[flaky]] fails once)
 - apps/server/src/wav.ts — wavInfo, rmsDbfs, isSilentWav (-50 dBFS), encodeWav, sliceWav
 - apps/server/src/pipeline.ts — transcribeChunk (retries), maybeFinalize, finish, reprocess, recover

@@ -118,6 +118,18 @@ VM  → `docker compose pull && docker compose up -d` (manually, by cron, or wit
 - *Private team access:* skip Cloudflare and use **Tailscale** (free personal plan). Install it on the VM and on each laptop, publish the app port only on the tailnet, and open `http://<vm>.ts.net:3001`. There's no public URL at all.
 - *Free domain:* a free `eu.org` domain can be delegated to Cloudflare (approval takes a while), then follow steps 2–3.
 
+**Personal use on your own machine, no domain:** `deploy/cloudflare/` is a Worker on `*.workers.dev` that
+checks a password, then reaches `127.0.0.1:3001` through a tunnel. It works with `AI_PROVIDER=claude-code`,
+and is online only while that machine is.
+
+```bash
+npx wrangler tunnel create minutes        # run it: cloudflared tunnel run --token-file <file>
+npx wrangler vpc service create minutes --type http --tunnel-id <id> --ipv4 127.0.0.1 --http-port 3001
+cd deploy/cloudflare                      # put the service id in wrangler.jsonc
+npx wrangler deploy                       # refuses every request until the password is set
+npx wrangler secret put APP_PASSWORD      # long and random; the username is "minutes"
+```
+
 ## 8. Scaling path (when free stops being enough)
 
 | Pressure | Next step | Cost |

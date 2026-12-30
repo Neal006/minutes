@@ -1,0 +1,10 @@
+{
+  "name": "minutes",
+  "main": "worker.mts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  // Private route to 127.0.0.1:3001 through the "minutes" tunnel (npx wrangler vpc service list).
+  "vpc_services": [{ "binding": "APP", "service_id": "01a2c717-3180-7a00-a9fd-a88f05b0a097" }]
+}
