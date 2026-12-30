@@ -37,7 +37,7 @@ const REQUEST_OPTIONS = {
   timeoutMs: 120_000,
 };
 
-const EXTRACTION_SCHEMA = (() => {
+export const EXTRACTION_SCHEMA = (() => {
   const { $schema: _drop, ...schema } = z.toJSONSchema(Extraction) as Record<string, unknown>;
   return schema;
 })();

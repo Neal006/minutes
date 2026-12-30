@@ -141,7 +141,7 @@ recording ──PUT chunk──► chunk: pending ─transcribe (≤3 tries)─�
 
 ### AI layer
 
-- `createAi(env)` picks an `Llm` (`openrouter` | `anthropic` | `mock`) and an `Stt` (`local` | `whisper` | `openrouter` | `mock`), wraps STT in the silence gate, and reports what it chose at startup.
+- `createAi(env)` picks an `Llm` (`openrouter` | `anthropic` | `claude-code` | `mock`) and an `Stt` (`local` | `whisper` | `openrouter` | `mock`), wraps STT in the silence gate, and reports what it chose at startup.
 - **Notes**: JSON-schema structured output generated from the zod schema (`z.toJSONSchema`), validated with zod, one repair round that shows the model its own invalid output. Only 408/429/5xx are retried.
 - **Ask**: FTS5 retrieval → numbered excerpts → the model must cite `[n]` for every claim or say the answer isn't there.
 
@@ -217,7 +217,7 @@ Reproduce: `npm run case-studies` (Windows, for SAPI voices; ~13 OpenRouter requ
 Free models allow 20 requests/min and 50/day (1,000/day after a one-time $10 credit); a meeting
 uses one notes call and one call per question. The lineup changes weekly: **`npm run models:free`**
 lists what's free right now and which models support audio and JSON schema; override with
-`OPENROUTER_MODELS` / `OPENROUTER_STT_MODELS`. Claude is `AI_PROVIDER=anthropic`. See [`.env.example`](.env.example).
+`OPENROUTER_MODELS` / `OPENROUTER_STT_MODELS`. Claude is `AI_PROVIDER=anthropic` (API key) or `AI_PROVIDER=claude-code` (your signed-in Claude Code CLI, no key). See [`.env.example`](.env.example).
 
 ## Testing
 

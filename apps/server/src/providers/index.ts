@@ -1,12 +1,13 @@
 import type { Ai, Llm, Stt } from '../ai.ts';
 import { isSilentWav, isWavMime } from '../wav.ts';
 import { anthropicLlm } from './anthropic.ts';
+import { claudeCodeLlm } from './claude-code.ts';
 import { mockAi } from './mock.ts';
 import { createOpenRouterClient, openRouterLlm, openRouterStt, type OnCall, type OpenRouterClient } from './openrouter.ts';
 import { localStt } from './local.ts';
 import { whisperStt } from './whisper.ts';
 
-const LLMS = ['openrouter', 'anthropic', 'mock'] as const;
+const LLMS = ['openrouter', 'anthropic', 'claude-code', 'mock'] as const;
 const STTS = ['local', 'whisper', 'openrouter', 'mock'] as const;
 
 export interface AiHooks {
@@ -16,7 +17,7 @@ export interface AiHooks {
 
 /**
  * Picks providers from env. Defaults: OpenRouter (free models) when OPENROUTER_API_KEY is set,
- * Claude when only ANTHROPIC_API_KEY is set. Transcription: Whisper-compatible API when an STT/OpenAI
+ * Claude when only ANTHROPIC_API_KEY is set; AI_PROVIDER=claude-code uses the Claude Code login instead of a key. Transcription: Whisper-compatible API when an STT/OpenAI
  * key is set, otherwise local Whisper ($0, no key). OpenRouter audio is opt-in: it needs account credit.
  */
 export function createAi(env = process.env, hooks: AiHooks = {}): { ai: Ai; description: string } {
@@ -34,7 +35,7 @@ export function createAi(env = process.env, hooks: AiHooks = {}): { ai: Ai; desc
   };
   const mock = mockAi();
 
-  const llm: Llm = llmName === 'openrouter' ? openRouterLlm(openRouter, env, hooks.onCall) : llmName === 'anthropic' ? anthropicLlm(env) : mock;
+  const llm: Llm = llmName === 'openrouter' ? openRouterLlm(openRouter, env, hooks.onCall) : llmName === 'anthropic' ? anthropicLlm(env) : llmName === 'claude-code' ? claudeCodeLlm(env, hooks.onCall) : mock;
   const stt: Stt =
     sttName === 'local' ? localStt(env, hooks.onCall) : sttName === 'openrouter' ? openRouterStt(openRouter, env, hooks.onCall) : sttName === 'whisper' ? whisperStt(env, hooks.onCall) : mock;
 

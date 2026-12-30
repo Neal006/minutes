@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import { cleanExtraction, parseJsonLoose, splitTimed, type Extraction } from '../src/ai.ts';
 import { createAi } from '../src/providers/index.ts';
@@ -225,4 +228,30 @@ test('provider selection and the silence gate', async () => {
   const mock = createAi({ AI_PROVIDER: 'mock' }).ai;
   assert.deepEqual(await mock.transcribe(tone(3, 0.0005), 'audio/wav'), []); // gated: never reaches a provider
   assert.equal((await mock.transcribe(tone(3, 0.3), 'audio/wav')).length, 1);
+});
+
+test('claude-code: prompt on stdin, tools off, no API key passed on, CLI errors surfaced', { skip: process.platform === 'win32' }, async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'minutes-claude-'));
+  const reply = (r: object, exit = 0) => {
+    writeFileSync(path.join(dir, 'reply.json'), JSON.stringify(r));
+    writeFileSync(path.join(dir, 'claude'), `#!/bin/sh\ncat > "${dir}/stdin"\nprintf '%s\\n' "$@" > "${dir}/args"\necho "key=$ANTHROPIC_API_KEY" > "${dir}/key"\ncat "${dir}/reply.json"\nexit ${exit}\n`);
+    chmodSync(path.join(dir, 'claude'), 0o755);
+  };
+  const read = (f: string) => readFileSync(path.join(dir, f), 'utf8');
+  const events: CallEvent[] = [];
+  const env = { PATH: `${dir}:${process.env.PATH}`, AI_PROVIDER: 'claude-code', ANTHROPIC_API_KEY: 'k' };
+  const { ai, description } = createAi(env, { onCall: (e) => events.push(e) });
+  assert.match(description, /notes\/ask: claude-code, transcription: local/);
+
+  reply({ is_error: false, structured_output: GOOD, session_id: 's1' });
+  assert.deepEqual(await ai.extract('[0:01] secret plan'), GOOD);
+  assert.match(read('stdin'), /secret plan/);
+  assert.doesNotMatch(read('args'), /secret plan/);
+  assert.match(read('args'), /--model\nclaude-sonnet-5\n--tools\n\n--safe-mode/);
+  assert.equal(read('key').trim(), 'key=');
+  assert.equal(events[0].provider, 'claude-code');
+
+  reply({ is_error: true, result: 'Usage limit reached' }, 1);
+  await assert.rejects(ai.answer('q', []), /Claude Code: Usage limit reached/);
+  await assert.rejects(createAi({ ...env, PATH: '/nonexistent' }).ai.answer('q', []), /not found on PATH/);
 });
